@@ -1,1 +1,1 @@
-export { apiFetch, login, logout, setAccessToken } from './api.js';
+export { apiFetch, login, logout, register, setAccessToken } from './api.js';

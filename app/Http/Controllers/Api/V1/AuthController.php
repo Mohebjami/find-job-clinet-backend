@@ -5,18 +5,47 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\LoginRequest;
 use App\Http\Requests\Api\V1\RefreshTokenRequest;
+use App\Http\Requests\Api\V1\RegisterRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Services\JwtTokenService;
+use App\Services\TokenResponse;
+use Illuminate\Auth\Events\Registered;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Timebox;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Cookie;
 
 class AuthController extends Controller
 {
+    public function register(RegisterRequest $request, JwtTokenService $tokens): JsonResponse
+    {
+        try {
+            $result = DB::transaction(function () use ($request, $tokens): TokenResponse {
+                $user = User::query()->create($request->safe()->only(['name', 'email', 'password']));
+
+                return $tokens->issue($user);
+            });
+        } catch (UniqueConstraintViolationException $exception) {
+            if (! User::query()->where('email', $request->validated('email'))->exists()) {
+                throw $exception;
+            }
+
+            throw ValidationException::withMessages([
+                'email' => __('validation.unique', ['attribute' => 'email']),
+            ]);
+        }
+
+        event(new Registered($result->user));
+
+        return $result->toResponse()->setStatusCode(201);
+    }
+
     public function login(LoginRequest $request, JwtTokenService $tokens, Timebox $timebox): JsonResponse
     {
         $credentials = $request->validated();

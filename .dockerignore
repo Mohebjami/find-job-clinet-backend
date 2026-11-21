@@ -1,0 +1,12 @@
+.git
+.agents
+.claude
+.codex
+.env
+.env.*
+!.env.example
+vendor
+node_modules
+storage
+bootstrap/cache
+*.sqlite

@@ -38,6 +38,19 @@ async function refreshAccessToken() {
     return refreshPromise;
 }
 
+export async function register(name, email, password, passwordConfirmation) {
+    const response = await fetch('/api/v1/auth/register', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password, password_confirmation: passwordConfirmation }),
+    });
+
+    if (response.ok) setAccessToken((await response.clone().json()).access_token);
+
+    return response;
+}
+
 export async function login(email, password) {
     const response = await fetch('/api/v1/auth/login', {
         method: 'POST',

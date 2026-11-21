@@ -59,16 +59,57 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 ## JWT authentication API
 
-Run `composer install` and `php artisan migrate` before using the API. Login uses existing users in the `users` table.
+### MySQL with Docker and Kiri
+
+The Compose setup runs Laravel and MySQL 8.4. Set these values in your ignored `.env` file:
+
+```dotenv
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3307
+DB_DATABASE=my_project
+DB_USERNAME=laravel
+DB_PASSWORD=your-random-application-password
+MYSQL_ROOT_PASSWORD=your-different-random-root-password
+```
+
+The running project has generated passwords in `.env`. For a new setup, generate each password with `openssl rand -hex 32`. The Laravel container connects to `mysql:3306`; PHP commands and database clients on your Mac connect to `127.0.0.1:3307`. The Dockerfile includes the `pdo_mysql` extension. Compose waits for MySQL to accept the application credentials before starting Laravel and running its migrations.
+
+```sh
+docker --context kiri compose build --builder kiri-build
+docker --context kiri compose up -d
+docker --context kiri compose exec app php artisan migrate:status
+```
+
+Registering through `/api/v1/auth/register` writes the new user into MySQL's `users` table and the hashed refresh token into `refresh_tokens`. The existing `User::create()` call uses Laravel's configured database connection, so the registration controller needs no database-specific code. Passwords stay hashed.
+
+To inspect the records, open a MySQL shell and query the non-sensitive fields:
+
+```sh
+docker --context kiri compose exec mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE"'
+```
+
+```sql
+SELECT id, name, email, created_at FROM users;
+```
+
+MySQL stores data in the named `mysql-data` volume, which survives container rebuilds, restarts, and `docker compose down`. `docker compose down -v` removes database volumes and their data. The previous SQLite file remains in `app-storage`; changing the connection does not copy SQLite records into MySQL. The running container's SQLite database had no registered users when MySQL was configured.
+
+### Authentication endpoints
+
+Run `composer install` and `php artisan migrate` before using the API. Create an account through the registration endpoint, then use its returned tokens or log in later.
 
 | Method | Endpoint | Input / authentication |
 | --- | --- | --- |
+| POST | `/api/v1/auth/register` | JSON `name`, `email`, `password`, and `password_confirmation` |
 | POST | `/api/v1/auth/login` | JSON `email` and `password` |
 | POST | `/api/v1/auth/refresh` | Automatically reads the refresh cookie, or accepts JSON `refresh_token` |
 | GET | `/api/v1/auth/me` | `Authorization: Bearer <access_token>` |
 | POST | `/api/v1/auth/logout` | `Authorization: Bearer <access_token>` |
 
-Login and refresh return `access_token`, `token_type`, `expires_in` (seconds), `refresh_token`, `refresh_expires_in` (seconds), and `user`. Refresh tokens are random opaque credentials; access tokens are signed HS256 JWTs. Passwords are never returned.
+Registration returns **201**, creates the account, and signs the user in immediately. Emails are trimmed, lowercased, and checked for duplicates without regard to case. Passwords must match their confirmation, contain at least 8 characters, and fit within bcrypt's 72 byte limit. Passwords are stored as hashes. Registration accepts only name, email, and password for account creation.
+
+Registration, login, and refresh return `access_token`, `token_type`, `expires_in` (seconds), `refresh_token`, `refresh_expires_in` (seconds), and `user`. Refresh tokens are random opaque credentials; access tokens are signed HS256 JWTs. Passwords are never returned.
 
 Defaults are a 15 minute access token and a 7 day refresh session. Each refresh rotates the refresh token, making the previous refresh token unusable, without extending the session's original expiration. Refresh tokens are stored as SHA-256 hashes. Logout immediately revokes the current session's access and refresh tokens; other login sessions stay active.
 
@@ -98,6 +139,8 @@ The helper keeps the access token in memory. When a protected request returns 40
 After 5 failed login attempts for the same normalized email and IP, further attempts return **429** for the remainder of the 60 second window, including a `Retry-After` header and `retry_after` in the JSON body. Successful login clears that email/IP counter. A separate limit of 30 login requests per minute per IP prevents bypassing this limit by changing email addresses. Refresh requests are also limited to 30 per minute per IP.
 
 Configure these defaults with the `JWT_*` variables in `.env.example`. Token lifetimes use minutes; `JWT_LOGIN_DECAY_SECONDS` uses seconds. Use a persistent shared cache store, such as the default database store or Redis, so login limits are shared across requests and application instances.
+
+Registration has its own limit of 5 requests per minute per IP, including invalid submissions, configurable through `JWT_REGISTER_MAX_ATTEMPTS`. In the browser, `register(name, email, password, passwordConfirmation)` from `resources/js/api.js` saves the returned access token so subsequent `apiFetch` requests authenticate immediately and use the existing automatic refresh flow.
 
 Set `JWT_SECRET` to a random secret of at least 32 bytes, or leave it empty to derive a signing key from the existing `APP_KEY`. A fresh project needs `php artisan key:generate` if `APP_KEY` is not set. HTTPS environments should keep secure cookies enabled. Changes to environment settings require clearing or rebuilding Laravel's configuration cache.
 

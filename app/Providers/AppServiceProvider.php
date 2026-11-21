@@ -44,6 +44,10 @@ class AppServiceProvider extends ServiceProvider
             return $session->user;
         });
 
+        RateLimiter::for('auth-register', fn (Request $request): Limit => Limit::perMinute(
+            config('jwt.register_max_attempts'),
+        )->by($request->ip()));
+
         RateLimiter::for('auth-login', fn (Request $request): Limit => Limit::perMinute(
             config('jwt.login_ip_max_attempts'),
         )->by($request->ip()));

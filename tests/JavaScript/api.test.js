@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { apiFetch, login, logout, setAccessToken } from '../../resources/js/api.js';
+import { apiFetch, login, logout, register, setAccessToken } from '../../resources/js/api.js';
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
     status,
@@ -33,6 +33,41 @@ test('login stores the access token and sends credentials as JSON', async () => 
     assert.equal((await login('user@example.com', 'password')).status, 200);
     assert.equal((await apiFetch('/api/v1/auth/me')).status, 200);
     assert.equal(fetch.mock.callCount(), 2);
+});
+
+test('registration sends confirmed credentials and authenticates subsequent API requests', async () => {
+    const fetch = mock.method(globalThis, 'fetch', async (input, options) => {
+        if (input === '/api/v1/auth/register') {
+            assert.equal(options.method, 'POST');
+            assert.equal(options.credentials, 'same-origin');
+            assert.equal(options.headers['Content-Type'], 'application/json');
+            assert.deepEqual(JSON.parse(options.body), {
+                name: 'New User',
+                email: 'new@example.com',
+                password: 'new-password',
+                password_confirmation: 'new-password',
+            });
+            return json({ access_token: 'registered-access' }, 201);
+        }
+        assert.equal(input.headers.get('Authorization'), 'Bearer registered-access');
+        return json({ data: { id: 2 } });
+    });
+
+    assert.equal((await register('New User', 'new@example.com', 'new-password', 'new-password')).status, 201);
+    assert.equal((await apiFetch('/api/v1/auth/me')).status, 200);
+    assert.equal(fetch.mock.callCount(), 2);
+});
+
+test('registration validation failures leave the existing access token unchanged', async () => {
+    setAccessToken('existing-access');
+    mock.method(globalThis, 'fetch', async (input) => {
+        if (input === '/api/v1/auth/register') return json({ errors: { email: ['Already taken.'] } }, 422);
+        assert.equal(input.headers.get('Authorization'), 'Bearer existing-access');
+        return json({ data: { id: 1 } });
+    });
+
+    assert.equal((await register('New User', 'new@example.com', 'new-password', 'new-password')).status, 422);
+    assert.equal((await apiFetch('/api/v1/auth/me')).status, 200);
 });
 
 test('an existing refresh cookie restores access after page reload', async () => {

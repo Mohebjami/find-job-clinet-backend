@@ -5,6 +5,7 @@ return [
     'issuer' => env('JWT_ISSUER', env('APP_URL', 'http://localhost')),
     'access_ttl' => (int) env('JWT_ACCESS_TTL', 15),
     'refresh_ttl' => (int) env('JWT_REFRESH_TTL', 10080),
+    'register_max_attempts' => (int) env('JWT_REGISTER_MAX_ATTEMPTS', 5),
     'login_max_attempts' => (int) env('JWT_LOGIN_MAX_ATTEMPTS', 5),
     'login_decay_seconds' => (int) env('JWT_LOGIN_DECAY_SECONDS', 60),
     'login_ip_max_attempts' => (int) env('JWT_LOGIN_IP_MAX_ATTEMPTS', 30),
