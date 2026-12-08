@@ -1,9 +1,10 @@
-name: my-project
+name: mb-backend
 
 services:
   app:
     build: .
-    image: my-project:local
+    image: mb-backend:local
+    restart: unless-stopped
     env_file:
       - .env
     environment:
@@ -55,4 +56,6 @@ services:
 
 volumes:
   app-storage:
+    name: my-project_app-storage
   mysql-data:
+    name: my-project_mysql-data

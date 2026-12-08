@@ -8,6 +8,7 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -26,6 +27,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::define('manage-catalog', fn (User $user): bool => $user->is_admin === true);
+
+        RateLimiter::for('catalog-read', fn (Request $request): Limit => Limit::perMinute(120)->by($request->ip()));
+        RateLimiter::for('catalog-admin', fn (Request $request): Limit => Limit::perMinute(120)->by((string) $request->user()->id));
+
         Auth::viaRequest('jwt', function (Request $request): ?User {
             $token = $request->bearerToken();
 

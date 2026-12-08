@@ -1,5 +1,6 @@
 {
     "$schema": "https://www.schemastore.org/package.json",
+    "name": "mb-backend",
     "private": true,
     "type": "module",
     "scripts": {
