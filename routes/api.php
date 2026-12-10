@@ -31,6 +31,8 @@ Route::prefix('v1')->name('api.v1.')->scopeBindings()->group(function (): void {
         Route::apiResource('stores', StoreController::class)->only(['index', 'show']);
         Route::apiResource('stores.categories', StoreCategoryController::class)->only(['index', 'show']);
         Route::apiResource('stores.items', StoreItemController::class)->only(['index', 'show']);
+        Route::apiResource('stores.products', StoreItemController::class)
+            ->parameters(['products' => 'item'])->only(['index', 'show']);
     });
 
     Route::prefix('admin')->name('admin.')->middleware(['auth:api', 'can:manage-catalog', 'throttle:catalog-admin', PreventCatalogCaching::class])->group(function (): void {
@@ -38,5 +40,7 @@ Route::prefix('v1')->name('api.v1.')->scopeBindings()->group(function (): void {
         Route::apiResource('stores', AdminStoreController::class);
         Route::apiResource('stores.categories', AdminStoreCategoryController::class);
         Route::apiResource('stores.items', AdminStoreItemController::class);
+        Route::apiResource('stores.products', AdminStoreItemController::class)
+            ->parameters(['products' => 'item']);
     });
 });

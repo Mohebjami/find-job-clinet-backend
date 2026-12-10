@@ -57,6 +57,9 @@ class StoreCatalogApiTest extends TestCase
             ['GET', 'stores/{store}/categories/{category}'], ['PATCH', 'stores/{store}/categories/{category}'], ['DELETE', 'stores/{store}/categories/{category}'],
             ['GET', 'stores/{store}/items'], ['POST', 'stores/{store}/items'],
             ['GET', 'stores/{store}/items/{item}'], ['PATCH', 'stores/{store}/items/{item}'], ['DELETE', 'stores/{store}/items/{item}'],
+            ['GET', 'stores/{store}/products'], ['POST', 'stores/{store}/products'],
+            ['GET', 'stores/{store}/products/{item}'], ['PUT', 'stores/{store}/products/{item}'],
+            ['PATCH', 'stores/{store}/products/{item}'], ['DELETE', 'stores/{store}/products/{item}'],
         ];
     }
 
@@ -190,7 +193,7 @@ class StoreCatalogApiTest extends TestCase
         $this->admin();
         [$store, $category, $item] = $this->catalogRecords();
         $otherStore = Store::factory()->active()->create();
-        $id = $resource === 'items' ? $item->id : $category->id;
+        $id = $resource === 'categories' ? $category->id : $item->id;
 
         $this->json($method, '/api/v1/'.$prefix.'stores/'.$otherStore->id.'/'.$resource.'/'.$id, ['name' => 'Changed'])
             ->assertNotFound();
@@ -203,6 +206,8 @@ class StoreCatalogApiTest extends TestCase
         return [
             ['GET', '', 'items'], ['GET', '', 'categories'], ['GET', 'admin/', 'items'], ['GET', 'admin/', 'categories'],
             ['PATCH', 'admin/', 'items'], ['PATCH', 'admin/', 'categories'], ['DELETE', 'admin/', 'items'], ['DELETE', 'admin/', 'categories'],
+            ['GET', '', 'products'], ['GET', 'admin/', 'products'], ['PUT', 'admin/', 'products'],
+            ['PATCH', 'admin/', 'products'], ['DELETE', 'admin/', 'products'],
         ];
     }
 

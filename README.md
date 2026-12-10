@@ -193,12 +193,35 @@ All path identifiers are numeric IDs. Nested category and item IDs must belong t
 | GET | `/api/v1/admin/stores/{store}/items/{item}` | Item details |
 | PATCH / PUT | `/api/v1/admin/stores/{store}/items/{item}` | Update supplied item fields |
 | DELETE | `/api/v1/admin/stores/{store}/items/{item}` | Soft-delete item (**204**) |
+| GET | `/api/v1/admin/stores/{store}/products` | Paginated store products, including drafts and archived products |
+| POST | `/api/v1/admin/stores/{store}/products` | Create product (**201**) |
+| GET | `/api/v1/admin/stores/{store}/products/{item}` | Product details |
+| PATCH / PUT | `/api/v1/admin/stores/{store}/products/{item}` | Update supplied product fields |
+| DELETE | `/api/v1/admin/stores/{store}/products/{item}` | Soft-delete product (**204**) |
 | GET | `/api/v1/stores` | Paginated active stores |
 | GET | `/api/v1/stores/{store}` | Active store with its active categories |
 | GET | `/api/v1/stores/{store}/categories` | Paginated active categories |
 | GET | `/api/v1/stores/{store}/categories/{category}` | Active category details |
 | GET | `/api/v1/stores/{store}/items` | Paginated active items |
 | GET | `/api/v1/stores/{store}/items/{item}` | Published item details and effective price |
+| GET | `/api/v1/stores/{store}/products` | Paginated active products |
+| GET | `/api/v1/stores/{store}/products/{item}` | Published product details and effective price |
+
+The `/products` endpoints use the same records, numeric IDs, validation, filters, and response fields as `/items`. Products are saved in `store_items`, so products created through either endpoint also appear in the existing admin application. The `{item}` parameter is the product ID. Each product belongs to the store in the URL; a `store_id` in the body cannot override it.
+
+To define a product, send `POST /api/v1/admin/stores/{store}/products` with the administrator's bearer token and a JSON body:
+
+```json
+{
+  "name": "Red Apples",
+  "sku": "APPLE-1",
+  "price_amount": 1299,
+  "stock_quantity": 20,
+  "status": "active"
+}
+```
+
+Only `name`, `sku`, and `price_amount` are required. Prices use the store currency's minor unit. Omit `status` to create a draft. Supply `category_id` to assign a category belonging to that store. Product details, images, sale prices, measurement units, and inventory options use the item fields documented below. The public product endpoints require both an active store and a published product.
 
 Public routes hide draft/inactive/deleted stores, draft/archived/deleted items, and items assigned to inactive/deleted categories. Admins use the admin routes to preview unpublished content. An active item without a category can appear publicly. Unavailable and out-of-stock items remain visible with `is_in_stock: false`; use `in_stock=1` to hide them.
 
@@ -375,6 +398,7 @@ Run the catalog feature tests:
 
 ```sh
 php artisan test --compact tests/Feature/StoreCatalogApiTest.php
+php artisan test --compact tests/Feature/StoreProductApiTest.php
 ```
 
 Optional local sample catalog (creates one active demo store with three categories and nine items; it is not included in the default seeder):
