@@ -409,16 +409,16 @@ php artisan db:seed --class=StoreSeeder
 
 ### React administration project
 
-The separate `../mb-admin-client` project uses React, TypeScript, and Vite. It includes administrator sign-in, cookie-based session restoration, store management, per-store categories, and product management with pricing, discounts, inventory, images, custom attributes, nutrition, dietary tags, and allergens.
+The separate `../mb-admin` project uses React, TypeScript, and Vite. It includes administrator sign-in, cookie-based session restoration, store management, per-store categories, and product management with pricing, discounts, inventory, images, custom attributes, nutrition, dietary tags, and allergens.
 
 ```sh
-cd ../mb-admin-client
+cd ../mb-admin
 npm install
 npm run dev
 ```
 
 Vite runs on port **5174** and proxies `/api` to the backend URL configured by `BACKEND_URL` in the admin project's ignored `.env` file (default `http://127.0.0.1:8080`). The production preview uses the same proxy configuration. A deployed static build needs the hosting server to proxy `/api` to Laravel on the same origin.
 
-Create a separate administrator account using `php artisan catalog:create-admin admin@mb.local` from the backend directory. The command generates a password, prints it once, and refuses to modify an existing account. The local account requested during setup has its email and generated password in `mb-admin-client/.env` under `LOCAL_ADMIN_EMAIL` and `LOCAL_ADMIN_PASSWORD`. These variables are local references for the developer; they are not prefixed with `VITE_` and are not bundled into the browser application. Sign-in requires entering those credentials. Application tokens stay in memory, with session restoration through the existing HttpOnly refresh cookie.
+Create a separate administrator account using `php artisan catalog:create-admin admin@mb.local` from the backend directory. The command generates a password, prints it once, and refuses to modify an existing account. The local account requested during setup has its email and generated password in `mb-admin/.env` under `LOCAL_ADMIN_EMAIL` and `LOCAL_ADMIN_PASSWORD`. These variables are local references for the developer; they are not prefixed with `VITE_` and are not bundled into the browser application. Sign-in requires entering those credentials. Application tokens stay in memory, with session restoration through the existing HttpOnly refresh cookie.
 
 Run `npm test` for the admin API client and form tests, and `npm run build` for TypeScript and the production build. The backend account provisioning tests are in `tests/Feature/AdminAccountCommandTest.php`.
